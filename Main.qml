@@ -4,6 +4,7 @@ import "core"
 import "breach"
 import "auth"
 import "hud"
+import "ui"
 Rectangle{
  id:root
  width:1920;height:1080;color:cfg.backgroundColor;focus:true
@@ -25,15 +26,16 @@ Rectangle{
  function onLoginFailed(){if(states.currentState!==StateManager.Verifying)return;states.transition(StateManager.Authentication);if(cfg.flag("RecoveryResetOnAuthFailure",false)){standby();begin()}else{root.status="AUTH FAILED // RETRY";Qt.callLater(login.activate)}}
  function onLoginSucceeded(){if(states.transition(StateManager.SessionStart))root.status="ACCESS GRANTED"}
  }
+ FrameHUD{anchors.fill:parent;settings:cfg;identity:login.username;sessionName:login.sessionName;status:root.status}
  Column{anchors.centerIn:parent;width:Math.min(parent.width-48,620);spacing:14
  Text{text:"NETRUNNER";color:cfg.accentColor;font.family:cfg.str("HeadingFont","sans-serif");font.pixelSize:48;font.bold:true}
  Text{text:"侵入プロトコル";color:cfg.textColor;font.family:cfg.str("JapaneseFont","sans-serif");font.pixelSize:20}
  Rectangle{width:parent.width;height:1;color:cfg.borderColor}
- Clock{settings:cfg;visible:cfg.flag("HudClock",true)&&states.currentState===StateManager.Standby}
+ Clock{settings:cfg;visible:cfg.flag("HudClock",true)&&states.currentState===StateManager.Standby&&root.width<1100}
  BreachView{width:parent.width;settings:cfg;engine:game;visible:states.currentState===StateManager.Breach}
- LoginView{id:login;width:parent.width;visible:states.currentState===StateManager.Authentication||states.currentState===StateManager.Verifying;busy:states.currentState===StateManager.Verifying;onSubmitted:function(username,password,session){if(states.transition(StateManager.Verifying)){root.status="VERIFYING";sddm.login(username,password,session)}}}
+ LoginView{id:login;settings:cfg;width:parent.width;visible:states.currentState===StateManager.Authentication||states.currentState===StateManager.Verifying;busy:states.currentState===StateManager.Verifying;onSubmitted:function(username,password,session){if(states.transition(StateManager.Verifying)){root.status="VERIFYING";sddm.login(username,password,session)}}}
  Text{text:root.status+"_";color:cfg.accentColor;font.family:cfg.str("MonoFont","monospace");font.pixelSize:18}
  Text{visible:cfg.flag("HudControls",true);text:states.currentState===StateManager.Standby?"ENTER // START":states.currentState===StateManager.Breach?"ARROWS // MOVE   ENTER // SELECT   CTRL+R // RESET   ESC // BACK":"";color:cfg.textColor;font.pixelSize:13}
  }
- SystemHUD{anchors.bottom:parent.bottom;anchors.left:parent.left;anchors.margins:20;settings:cfg;identity:login.username;sessionName:login.sessionName}
+ SystemHUD{anchors.bottom:parent.bottom;anchors.right:parent.right;anchors.margins:48;settings:cfg;identity:login.username;sessionName:login.sessionName}
 }
