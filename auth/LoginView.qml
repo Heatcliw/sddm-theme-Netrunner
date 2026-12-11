@@ -42,6 +42,28 @@ Column {
             onAccepted:view.submit()
         }
     }
+    Row {
+        visible: settings.flag("HudKeyboard",true)
+        spacing: 16
+        Text {
+            color: settings.accentColor
+            font.family: settings.str("MonoFont","monospace")
+            font.pixelSize: 13
+            text: {
+                var layouts = keyboard.layouts
+                var index = keyboard.currentLayout
+                if (!layouts || index < 0 || index >= layouts.length) return "LAYOUT // UNKNOWN"
+                return "LAYOUT // " + String(layouts[index].shortName || layouts[index].longName || "?").toUpperCase()
+            }
+        }
+        Text {
+            visible: keyboard.capsLock === true
+            color: settings.accentColor
+            font.bold: true
+            font.pixelSize: 13
+            text: "CAPS LOCK // ON"
+        }
+    }
     ComboBox {
         id:sessions
         width:view.width
