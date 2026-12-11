@@ -1,0 +1,10 @@
+[SddmGreeterTheme]
+Name=Netrunner
+Description=Cyberpunk inspired keyboard-driven login interface
+Author=Heatcliw
+Type=sddm-theme
+Version=0.1.0
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=netrunner
+Theme-API=2.0
