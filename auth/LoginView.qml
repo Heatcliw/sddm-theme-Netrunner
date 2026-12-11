@@ -4,35 +4,21 @@ Column {
     id: view
     property var settings
     property bool busy: false
-    property bool editingUser: !userModel.lastUser
-    property alias username: user.text
+    readonly property string username: settings.str("AuthUser","").trim()
     property alias sessionIndex: sessions.currentIndex
     property string sessionName: sessions.currentText
     signal submitted(string username,string password,int session)
     spacing: 14
-    function activate() { if(editingUser || !user.text.length) user.forceActiveFocus(); else password.forceActiveFocus() }
+    function activate() { password.forceActiveFocus() }
     function clearPassword() { password.clear() }
     function submit() {
-        if(busy || !user.text.length || sessions.currentIndex<0) return
+        if(busy || !username.length || sessions.currentIndex<0) return
         var secret=password.text
         password.clear()
-        submitted(user.text,secret,sessions.currentIndex)
+        submitted(username,secret,sessions.currentIndex)
     }
     Text { color:settings.accentColor; font.family:settings.str("MonoFont","monospace"); font.pixelSize:12; text: "01 // IDENTITY VERIFICATION" }
-    Text { visible:!view.editingUser; text:"OPERATOR / "+view.username; color:settings.textColor; font.pixelSize:22; font.family:settings.str("MonoFont","monospace") }
-    TextField {
-        id:user
-        visible:view.editingUser
-        width:view.width
-        text:userModel.lastUser || ""
-        placeholderText:"OPERATOR ID"
-        color:settings.textColor
-        placeholderTextColor:settings.borderColor
-        font.family:settings.str("MonoFont","monospace")
-        enabled:!view.busy
-        background:Rectangle{color:settings.backgroundColor;border.color:user.activeFocus?settings.accentColor:settings.borderColor}
-        onAccepted:{if(text.length){view.editingUser=false;password.forceActiveFocus()}}
-    }
+    Text { text:view.username.length ? "OPERATOR / "+view.username : "CONFIG ERROR // SET AuthUser"; color:settings.textColor; font.pixelSize:22 }
     Rectangle {
         width:view.width;height:62;color:settings.backgroundColor
         border.color:password.activeFocus?settings.accentColor:settings.borderColor
@@ -47,10 +33,9 @@ Column {
             selectedTextColor:settings.backgroundColor
             font.family:settings.str("MonoFont","monospace");font.pixelSize:23
             echoMode:TextInput.Password
-            enabled:!view.busy
+            enabled:!view.busy && view.username.length>0
             background:Item{}
             onAccepted:view.submit()
-            Keys.onPressed:function(event){if(event.key===Qt.Key_F2){view.editingUser=true;user.forceActiveFocus();event.accepted=true}}
         }
     }
     ComboBox {
@@ -71,5 +56,5 @@ Column {
         background:Rectangle{implicitHeight:44;color:settings.accentColor;opacity:submitButton.enabled?1:0.5;border.color:settings.textColor;border.width:submitButton.activeFocus?2:0}
         onClicked:view.submit()
     }
-    Text{text:"ENTER // AUTHENTICATE     F2 // CHANGE OPERATOR";color:settings.textColor;font.pixelSize:12;font.family:settings.str("MonoFont","monospace")}
+    Text{text:"ENTER // AUTHENTICATE";color:settings.textColor;font.pixelSize:12;font.family:settings.str("MonoFont","monospace")}
 }
