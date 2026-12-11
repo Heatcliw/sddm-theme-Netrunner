@@ -1,0 +1,3 @@
+import QtQuick 2.15
+import "../breach/MatrixGenerator.js" as G
+Item{Component.onCompleted:{for(var r=3;r<=10;r++)for(var c=3;c<=10;c++)for(var n=2;n<=r+c-1;n++){var p=G.generate(r,c,n);if(!p||p.solution.length!==n||p.solution[0].row!==0)throw Error("generation failed");var seen={};for(var i=0;i<n;i++){var a=p.solution[i],k=a.row+","+a.column;if(seen[k]||p.matrix[a.row][a.column]!==p.sequence[i])throw Error("invalid solution");seen[k]=true;if(i&&(i%2?a.column!==p.solution[i-1].column:a.row!==p.solution[i-1].row))throw Error("invalid direction")}}console.log("Matrix tests passed");Qt.quit()}}

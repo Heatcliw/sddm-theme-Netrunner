@@ -1,159 +1,39 @@
 import QtQuick 2.15
 import "config"
 import "core"
-
-Rectangle {
-    id: root
-
-    width: 1920
-    height: 1080
-
-    focus: true
-
-    // Configuration
-
-    color: settings.backgroundColor
-
-    readonly property color accentColor:
-        settings.accentColor
-
-    readonly property color textColor:
-        settings.textColor
-
-    readonly property color borderColor:
-        settings.borderColor
-
-    ConfigManager {
-        id: settings
-        source: config
-    }
-
-    // State Manager
-
-    StateManager {
-        id: stateManager
-
-        onTransitioned: function(from, to) {
-            console.log("[STATE]", from, "->", to);
-        }
-
-        onTransitionRejected: function(from, to) {
-            console.warn(
-                "[STATE] Invalid transition:",
-                from, "->", to
-            );
-        }
-    }
-
-    // Initialization
-
-    Component.onCompleted: {
-        stateManager.transition(StateManager.Standby);
-        root.forceActiveFocus();
-    }
-
-    // Temporary keyboard controller
-
-    Keys.onReturnPressed: {
-        switch (stateManager.currentState) {
-        case StateManager.Standby:
-            stateManager.transition(
-                settings.breachEnabled
-                    ? StateManager.Breach
-                    : StateManager.Authentication
-            );
-            break;
-
-        case StateManager.Breach:
-            stateManager.transition(
-                StateManager.Authentication
-            );
-            break;
-        }
-    }
-
-    Keys.onEscapePressed: {
-        switch (stateManager.currentState) {
-        case StateManager.Breach:
-        case StateManager.Authentication:
-        case StateManager.Recovery:
-            stateManager.transition(
-                StateManager.Standby
-            );
-            break;
-        }
-    }
-
-    // Interface
-
-    Column {
-        anchors.centerIn: parent
-        spacing: 16
-
-        Text {
-            anchors.horizontalCenter:
-                parent.horizontalCenter
-
-            text: "NETRUNNER"
-            color: root.accentColor
-
-            font.pixelSize: 64
-            font.bold: true
-        }
-
-        Text {
-            anchors.horizontalCenter:
-                parent.horizontalCenter
-
-            text: "侵入プロトコル"
-            color: root.textColor
-
-            font.pixelSize: 24
-        }
-
-        Rectangle {
-            width: 400
-            height: 1
-
-            color: root.borderColor
-        }
-
-        Text {
-            anchors.horizontalCenter:
-                parent.horizontalCenter
-
-            color: root.accentColor
-
-            font.family: "monospace"
-            font.pixelSize: 16
-
-            text: {
-                switch (stateManager.currentState) {
-                case StateManager.Booting:
-                    return "SYSTEM INITIALIZING_";
-
-                case StateManager.Standby:
-                    return "AWAITING INPUT_";
-
-                case StateManager.Breach:
-                    return "BREACH PROTOCOL ACTIVE_";
-
-                case StateManager.Authentication:
-                    return "AUTHENTICATION REQUIRED_";
-
-                case StateManager.Verifying:
-                    return "VERIFYING IDENTITY_";
-
-                case StateManager.Recovery:
-                    return "RECOVERY MODE_";
-
-                case StateManager.SessionStart:
-                    return "ACCESS GRANTED_";
-
-                default:
-                    return "UNKNOWN STATE_";
-                }
-            }
-        }
-    }
+import "breach"
+import "auth"
+import "hud"
+Rectangle{
+ id:root
+ width:1920;height:1080;color:cfg.backgroundColor;focus:true
+ property string status:"AWAITING INPUT"
+ ConfigManager{id:cfg;source:config}
+ StateManager{id:states}
+ BreachEngine{id:game;settings:cfg;onSolved:root.authenticate();onFailed:function(reason){root.status=reason+" // RETRY"};onEngineError:{root.status="ENGINE FAILURE";states.transition(StateManager.Recovery);if(cfg.flag("RecoveryFallbackOnError",true)&&(cfg.recovery==="Hybrid"||cfg.recovery==="Automatic"))root.authenticate()}}
+ function authenticate(){game.stop();if(states.transition(StateManager.Authentication)){status="ENTER SYSTEM PASSWORD";Qt.callLater(login.activate)}}
+ function standby(){game.stop();login.clearPassword();if(states.transition(StateManager.Standby)){status="AWAITING INPUT";forceActiveFocus()}}
+ function begin(){if(cfg.flag("BreachEnabled",true)){if(states.transition(StateManager.Breach)){status="SELECT CODE";game.start();forceActiveFocus()}}else authenticate()}
+ Component.onCompleted:{states.transition(StateManager.Standby);forceActiveFocus()}
+ Keys.onPressed:function(event){
+ if(event.key===Qt.Key_Escape&&(event.modifiers&Qt.ControlModifier)&&(event.modifiers&Qt.ShiftModifier)&&cfg.flag("RecoveryShortcutEnabled",true)&&(cfg.recovery==="Hybrid"||cfg.recovery==="Manual")&&states.currentState!==StateManager.Verifying&&states.currentState!==StateManager.SessionStart){if(states.currentState!==StateManager.Recovery)states.transition(StateManager.Recovery);authenticate();event.accepted=true;return}
+ if(states.currentState===StateManager.Standby&&(event.key===Qt.Key_Return||event.key===Qt.Key_Enter||event.key===Qt.Key_Space)){begin();event.accepted=true}
+ else if(states.currentState===StateManager.Breach){switch(event.key){case Qt.Key_Left:game.move(0,-1);break;case Qt.Key_Right:game.move(0,1);break;case Qt.Key_Up:game.move(-1,0);break;case Qt.Key_Down:game.move(1,0);break;case Qt.Key_Return:case Qt.Key_Enter:case Qt.Key_Space:game.choose();break;case Qt.Key_R:if(event.modifiers&Qt.ControlModifier)game.start();else return;break;case Qt.Key_Escape:standby();break;default:return}event.accepted=true}
+ else if(event.key===Qt.Key_Escape&&(states.currentState===StateManager.Authentication||states.currentState===StateManager.Recovery)){standby();event.accepted=true}
+ }
+ Connections{target:sddm
+ function onLoginFailed(){if(states.currentState!==StateManager.Verifying)return;states.transition(StateManager.Authentication);if(cfg.flag("RecoveryResetOnAuthFailure",false)){standby();begin()}else{root.status="AUTH FAILED // RETRY";Qt.callLater(login.activate)}}
+ function onLoginSucceeded(){if(states.transition(StateManager.SessionStart))root.status="ACCESS GRANTED"}
+ }
+ Column{anchors.centerIn:parent;width:Math.min(parent.width-48,620);spacing:14
+ Text{text:"NETRUNNER";color:cfg.accentColor;font.family:cfg.str("HeadingFont","sans-serif");font.pixelSize:48;font.bold:true}
+ Text{text:"侵入プロトコル";color:cfg.textColor;font.family:cfg.str("JapaneseFont","sans-serif");font.pixelSize:20}
+ Rectangle{width:parent.width;height:1;color:cfg.borderColor}
+ Clock{settings:cfg;visible:cfg.flag("HudClock",true)&&states.currentState===StateManager.Standby}
+ BreachView{width:parent.width;settings:cfg;engine:game;visible:states.currentState===StateManager.Breach}
+ LoginView{id:login;width:parent.width;visible:states.currentState===StateManager.Authentication||states.currentState===StateManager.Verifying;busy:states.currentState===StateManager.Verifying;onSubmitted:function(username,password,session){if(states.transition(StateManager.Verifying)){root.status="VERIFYING";sddm.login(username,password,session)}}}
+ Text{text:root.status+"_";color:cfg.accentColor;font.family:cfg.str("MonoFont","monospace");font.pixelSize:18}
+ Text{visible:cfg.flag("HudControls",true);text:states.currentState===StateManager.Standby?"ENTER // START":states.currentState===StateManager.Breach?"ARROWS // MOVE   ENTER // SELECT   CTRL+R // RESET   ESC // BACK":"";color:cfg.textColor;font.pixelSize:13}
+ }
+ SystemHUD{anchors.bottom:parent.bottom;anchors.left:parent.left;anchors.margins:20;settings:cfg;identity:login.username;sessionName:login.sessionName}
 }
