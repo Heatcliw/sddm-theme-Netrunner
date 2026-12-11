@@ -9,10 +9,13 @@ Column {
     property string sessionName: sessions.currentText
     signal submitted(string username,string password,int session)
     spacing: 14
-    function activate() { password.forceActiveFocus() }
+    function activate() { if (visible && !busy) password.forceActiveFocus() }
+    onVisibleChanged: if (visible) Qt.callLater(function(){view.activate()})
+    onBusyChanged: if (!busy && visible) Qt.callLater(function(){view.activate()})
+    readonly property bool canSubmit: !busy && username.length > 0 && sessions.currentIndex >= 0
     function clearPassword() { password.clear() }
     function submit() {
-        if(busy || !username.length || sessions.currentIndex<0) return
+        if(!canSubmit) return
         var secret=password.text
         password.clear()
         submitted(username,secret,sessions.currentIndex)
@@ -43,7 +46,7 @@ Column {
         id:sessions
         width:view.width
         model:sessionModel;textRole:"name"
-        currentIndex:sessionModel.lastIndex>=0?sessionModel.lastIndex:0
+        currentIndex:sessionModel.lastIndex>=0 && sessionModel.lastIndex<count?sessionModel.lastIndex:(count>0?0:-1)
         enabled:!view.busy
         contentItem:Text{text:"SESSION / "+sessions.currentText;color:settings.textColor;verticalAlignment:Text.AlignVCenter;leftPadding:12;font.family:settings.str("MonoFont","monospace")}
         background:Rectangle{implicitHeight:38;color:settings.backgroundColor;border.color:sessions.activeFocus?settings.accentColor:settings.borderColor}
@@ -52,7 +55,7 @@ Column {
         id:submitButton
         width:view.width
         text:view.busy?"VERIFYING...":"EXECUTE AUTHENTICATION  >"
-        enabled:!view.busy
+        enabled:view.canSubmit
         contentItem:Text{text:submitButton.text;color:settings.backgroundColor;horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter;font.bold:true;font.family:settings.str("MonoFont","monospace")}
         background:Rectangle{implicitHeight:44;color:settings.accentColor;opacity:submitButton.enabled?1:0.5;border.color:settings.textColor;border.width:submitButton.activeFocus?2:0}
         onClicked:view.submit()
