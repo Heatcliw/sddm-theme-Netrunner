@@ -15,7 +15,9 @@ Column {
  property bool cursor:engine.row===r&&engine.column===c
  width:Math.min(52,(view.width-4*(settings.columns-1))/settings.columns);height:Math.min(width,36)
  color:cursor?settings.accentColor:engine.allowed(r,c)?settings.borderColor:settings.backgroundColor
- border.color:settings.borderColor
+ border.color:cursor?settings.accentColor:settings.borderColor
+ Behavior on color{ColorAnimation{duration:settings.flag("AnimationEnabled",true)?settings.num("AnimationDuration",200,0,1000):0}}
+ Behavior on border.color{ColorAnimation{duration:settings.flag("AnimationEnabled",true)?settings.num("AnimationDuration",200,0,1000):0}}
  Text{anchors.centerIn:parent;text:engine.puzzle.matrix[parent.r][parent.c];color:parent.cursor?settings.backgroundColor:settings.textColor;opacity:engine.allowed(parent.r,parent.c)?1:0.4;font.family:settings.str("MonoFont","monospace");font.pixelSize:17}
  }}}
 }

@@ -22,6 +22,7 @@ Column {
     Rectangle {
         width:view.width;height:62;color:settings.backgroundColor
         border.color:password.activeFocus?settings.accentColor:settings.borderColor
+        Behavior on border.color{ColorAnimation{duration:settings.flag("AnimationEnabled",true)?settings.num("AnimationDuration",200,0,1000):0}}
         Rectangle{width:4;height:parent.height;color:settings.accentColor}
         TextField {
             id:password

@@ -5,6 +5,10 @@ Item {
     property string identity
     property string sessionName
     property string status
+    readonly property int motion:settings.flag("AnimationEnabled",true)?settings.num("AnimationDuration",200,0,1000):0
+    opacity:0
+    Component.onCompleted:opacity=1
+    Behavior on opacity{NumberAnimation{duration:frame.motion}}
     property string mono:settings.str("MonoFont","monospace")
     Rectangle{anchors.fill:parent;anchors.margins:24;color:"transparent";border.color:settings.borderColor}
     Repeater {
@@ -18,7 +22,7 @@ Item {
     }
     Row {
         anchors.top:parent.top;anchors.left:parent.left;anchors.margins:48;spacing:12
-        Rectangle{width:12;height:12;color:settings.accentColor}
+        Rectangle{width:12;height:12;color:settings.accentColor;SequentialAnimation on opacity{running:frame.motion>0;loops:Animation.Infinite;NumberAnimation{to:0.35;duration:900}NumberAnimation{to:1;duration:900}}}
         Text{text:"NETRUNNER / LOCAL ACCESS TERMINAL";color:settings.accentColor;font.family:frame.mono;font.pixelSize:14}
     }
     Text{anchors.top:parent.top;anchors.right:parent.right;anchors.margins:48;text:"NR // 0.1.0";color:settings.textColor;font.family:frame.mono}
